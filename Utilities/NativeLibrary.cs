@@ -17,14 +17,47 @@ namespace MissionPlanner.Utilities
         [DllImport("kernel32.dll")]
         public static extern bool FreeLibrary(IntPtr hModule);
 
-        [DllImport("libdl.so")]
-        public static extern IntPtr dlopen(string filename, int flags);
+        // Linux
+        [DllImport("libdl.so.2", EntryPoint = "dlopen")]
+        static extern IntPtr dlopen_linux(string filename, int flags);
 
-        [DllImport("libdl.so")]
-        public static extern StringBuilder dlerror();
+        [DllImport("libdl.so.2", EntryPoint = "dlerror")]
+        static extern IntPtr dlerror_linux();
 
-        [DllImport("libdl.so")]
-        public static extern IntPtr dlsym(IntPtr handle, string symbol);
+        [DllImport("libdl.so.2", EntryPoint = "dlsym")]
+        static extern IntPtr dlsym_linux(IntPtr handle, string symbol);
+
+        // macOS (libdl is in libSystem)
+        [DllImport("/usr/lib/libSystem.dylib", EntryPoint = "dlopen")]
+        static extern IntPtr dlopen_macos(string filename, int flags);
+
+        [DllImport("/usr/lib/libSystem.dylib", EntryPoint = "dlerror")]
+        static extern IntPtr dlerror_macos();
+
+        [DllImport("/usr/lib/libSystem.dylib", EntryPoint = "dlsym")]
+        static extern IntPtr dlsym_macos(IntPtr handle, string symbol);
+
+        public static IntPtr dlopen(string filename, int flags)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                return dlopen_macos(filename, flags);
+            return dlopen_linux(filename, flags);
+        }
+
+        public static StringBuilder dlerror()
+        {
+            var ptr = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? dlerror_macos() : dlerror_linux();
+            if (ptr == IntPtr.Zero)
+                return new StringBuilder();
+            return new StringBuilder(Marshal.PtrToStringAnsi(ptr) ?? string.Empty);
+        }
+
+        public static IntPtr dlsym(IntPtr handle, string symbol)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                return dlsym_macos(handle, symbol);
+            return dlsym_linux(handle, symbol);
+        }
 
         public const int RTLD_NOW = 2; // for dlopen's flags 
 

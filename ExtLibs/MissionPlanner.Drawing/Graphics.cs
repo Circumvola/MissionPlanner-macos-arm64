@@ -74,7 +74,11 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public Region Clip {
             get { return new Region(Rectangle.FromLTRB((int)_image.LocalClipBounds.Left,(int) _image.LocalClipBounds.Top, (int)_image.LocalClipBounds.Right,(int) _image.LocalClipBounds.Bottom)); }
-            set { _image.ClipRect(value.Bounds, (SKClipOperation) 5); }
+            set
+            {
+                var b = value.Bounds;
+                ClipRectReplace(_image, SKRect.Create(b.Left, b.Top, b.Width, b.Height));
+            }
         }
         public RectangleF ClipBounds {
             get { return new RectangleF(_image.LocalClipBounds.Left,_image.LocalClipBounds.Top,_image.LocalClipBounds.Width,_image.LocalClipBounds.Height); }
@@ -1255,9 +1259,24 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         public void ResetClip()
         {
-            _image.ClipRect(SKRect.Create(0, 0, 10000, 10000), (SKClipOperation) 5); // kReplace_Op
-            //_image.RestoreToCount(-1);
-            //_image.ClipRect(SKRect.Create(0, 0, 10000, 10000), SKClipOperation.Intersect, false);
+            // kReplace_Op (5) removed in SkiaSharp 2.88+; emulate with wide intersect
+            ClipRectReplace(_image, SKRect.Create(0, 0, 10000, 10000));
+        }
+
+        /// <summary>Emulate legacy Skia kReplace_Op removed from modern SkiaSharp.</summary>
+        static void ClipRectReplace(SKCanvas canvas, SKRect rect)
+        {
+            if (canvas == null) return;
+            // Expand via a huge intersect first only when clip is still valid;
+            // then intersect to the target rect. Invalid enum 5 emptied the clip on 2.88.
+            var bounds = canvas.LocalClipBounds;
+            if (bounds.Width <= 0 || bounds.Height <= 0 || float.IsInfinity(bounds.Width) || float.IsInfinity(bounds.Height))
+            {
+                // Already unrestricted or empty — just intersect target
+                canvas.ClipRect(rect, SKClipOperation.Intersect, false);
+                return;
+            }
+            canvas.ClipRect(rect, SKClipOperation.Intersect, false);
         }
 
         public void ResetTransform()

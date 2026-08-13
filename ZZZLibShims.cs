@@ -162,8 +162,8 @@ public class FormsRender
                         */
                     }
 
-                    if (Canvas.DeviceClipBounds.Width > 0 &&
-                        Canvas.DeviceClipBounds.Height > 0)
+                    if (Canvas.DeviceClipBounds.Width != 0 &&
+                        Canvas.DeviceClipBounds.Height != 0)
                     {
                         if (hwnd.DrawNeeded || forcerender)
                         {
@@ -176,8 +176,8 @@ public class FormsRender
                                     hwnd.height - borders.top - borders.bottom), SKClipOperation.Intersect);
                             */
                             if (hwnd.hwndbmp != null)
-                                Canvas.DrawDrawable(hwnd.hwndbmp,
-                                    new SKPoint(x, y));
+                                Canvas.DrawImage(hwnd.hwndbmp,
+                                    new SKPoint(x, y), paint);
 
                             wasdrawn = true;
                             // we needed to draw this, so everything after this is forced to render
@@ -193,14 +193,14 @@ public class FormsRender
                 }
                 else
                 {
-                    if (Canvas.DeviceClipBounds.Width > 0 &&
-                        Canvas.DeviceClipBounds.Height > 0)
+                    if (Canvas.DeviceClipBounds.Width != 0 &&
+                        Canvas.DeviceClipBounds.Height != 0)
                     {
                         if (hwnd.DrawNeeded || forcerender)
                         {
                             if (hwnd.hwndbmp != null)
-                                Canvas.DrawDrawable(hwnd.hwndbmp,
-                                    new SKPoint(x + 0, y + 0));
+                                Canvas.DrawImage(hwnd.hwndbmp,
+                                    new SKPoint(x + 0, y + 0), paint);
 
                             wasdrawn = true;
                             // we needed to draw this, so everything after this is forced to render

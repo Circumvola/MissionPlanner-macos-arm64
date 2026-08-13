@@ -590,6 +590,9 @@ namespace Xamarin.GCSViews
             {
                 var init = true;
 
+                // Required for System.Resources.Extensions + MissionPlanner.Drawing on macOS
+                global::Xamarin.DrawingTypeConverters.Register();
+
                 Application.Idle += (sender, args) =>
                 {
                     if (MainV2.instance != null && MainV2.instance.IsHandleCreated)
@@ -901,7 +904,7 @@ namespace Xamarin.GCSViews
                 {
                     canvas.ClipRect(
                         SKRect.Create(0, 0, Screen.PrimaryScreen.Bounds.Width,
-                            Screen.PrimaryScreen.Bounds.Height), (SKClipOperation) 5);
+                            Screen.PrimaryScreen.Bounds.Height), SKClipOperation.Intersect);
 
                     var path = new SKPath();
             

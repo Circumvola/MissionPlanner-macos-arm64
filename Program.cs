@@ -246,9 +246,29 @@ namespace MissionPlanner
 
                     if (MONO)
                     {
-                        ptr = MissionPlanner.Utilities.NativeLibrary.dlopen(file + ".so",
-                            MissionPlanner.Utilities.NativeLibrary.RTLD_NOW);
-                        log.Info("Skia Error " + MissionPlanner.Utilities.NativeLibrary.dlerror());
+                        var ext = RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? ".dylib" : ".so";
+                        // Prefer dylib/so next to the app; fall back to arch subdir path
+                        var candidates = new[]
+                        {
+                            Path.Combine(Settings.GetRunningDirectory(), "libSkiaSharp" + ext),
+                            file + ext,
+                            file + ".so",
+                            file + ".dylib",
+                        };
+                        foreach (var candidate in candidates)
+                        {
+                            if (!File.Exists(candidate) && !candidate.EndsWith(ext) && !candidate.Contains("libSkiaSharp"))
+                                continue;
+                            ptr = MissionPlanner.Utilities.NativeLibrary.dlopen(candidate,
+                                MissionPlanner.Utilities.NativeLibrary.RTLD_NOW);
+                            if (ptr != IntPtr.Zero)
+                            {
+                                log.Info("SkiaLoaded from " + candidate);
+                                break;
+                            }
+                        }
+                        if (ptr == IntPtr.Zero)
+                            log.Info("Skia Error " + MissionPlanner.Utilities.NativeLibrary.dlerror());
                     }
 
                     if (ptr == IntPtr.Zero)
