@@ -275,6 +275,19 @@ namespace MissionPlanner.Controls
 
             displayAOASSA = false;
 
+            // OpenTK GL context is incomplete on macOS Xamarin/Mono — use Skia/GDI path
+            try
+            {
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+                    opengl = false;
+            }
+            catch
+            {
+                if ((int) Environment.OSVersion.Platform == 6 ||
+                    Directory.Exists("/System/Library/CoreServices"))
+                    opengl = false;
+            }
+
             this.Name = "Hud";
 
             try
@@ -1075,9 +1088,24 @@ namespace MissionPlanner.Controls
                 return;
 
             //base.Refresh();
-            using (Graphics gg = this.CreateGraphics())
+            try
             {
-                OnPaint(new PaintEventArgs(gg, this.ClientRectangle));
+                using (Graphics gg = this.CreateGraphics())
+                {
+                    OnPaint(new PaintEventArgs(gg, this.ClientRectangle));
+                }
+            }
+            catch (Exception ex)
+            {
+                log.Error("HUD Refresh CreateGraphics", ex);
+                opengl = false;
+                try
+                {
+                    doPaint();
+                }
+                catch
+                {
+                }
             }
         }
 
@@ -1159,6 +1187,7 @@ namespace MissionPlanner.Controls
                 catch (Exception ex)
                 {
                     log.Error("HUD opengl onload 1 ", ex);
+                    opengl = false;
                 }
 
                 try

@@ -194,6 +194,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
         {
             var ports = Win32DeviceMgmt.GetAllCOMPorts();
             ports.AddRange(Linux.GetAllCOMPorts());
+            ports.AddRange(MacOS.GetAllCOMPorts());
 
             if (ExtraDeviceInfo != null)
             {
@@ -469,6 +470,7 @@ namespace MissionPlanner.GCSViews.ConfigurationView
                         {
                             var ports = Win32DeviceMgmt.GetAllCOMPorts();
                             ports.AddRange(Linux.GetAllCOMPorts());
+                            ports.AddRange(MacOS.GetAllCOMPorts());
 
                             if (ExtraDeviceInfo != null)
                             {

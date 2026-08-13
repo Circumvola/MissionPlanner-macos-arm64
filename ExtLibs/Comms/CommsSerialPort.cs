@@ -276,22 +276,45 @@ namespace MissionPlanner.Comms
                     }
                 }
 
+                // On macOS/Unix, System.IO.Ports (netstandard Windows RID) may touch
+                // Registry/advapi32 — skip it when /dev enumeration already ran.
+                var isUnixLike = Directory.Exists("/dev/");
                 string[] ports = null;
 
-                try
+                if (!isUnixLike)
                 {
-                    ports = System.IO.Ports.SerialPort.GetPortNames();
-                    // any exceptions will still result in a list
-                    ports = ports.Select(p => p?.TrimEnd()).ToArray();
-                    ports = ports.Select(FixBlueToothPortNameBug).ToArray();
-                }
-                catch (Exception ex)
-                {
-                    log.Error(ex);
-                }
+                    try
+                    {
+                        ports = System.IO.Ports.SerialPort.GetPortNames();
+                        // any exceptions will still result in a list
+                        ports = ports.Select(p => p?.TrimEnd()).ToArray();
+                        ports = ports.Select(FixBlueToothPortNameBug).ToArray();
+                    }
+                    catch (Exception ex)
+                    {
+                        log.Error(ex);
+                    }
 
-                if (ports != null)
-                    allPorts.AddRange(ports);
+                    if (ports != null)
+                        allPorts.AddRange(ports);
+                }
+                else
+                {
+                    // macOS: prefer callout devices (cu.*) — dialin tty.* can block on open
+                    try
+                    {
+                        if ((int) Environment.OSVersion.Platform == 6 ||
+                            Directory.Exists("/System/Library/CoreServices"))
+                        {
+                            var cu = allPorts.Where(p => p != null && p.StartsWith("/dev/cu.")).ToList();
+                            if (cu.Count > 0)
+                                allPorts = cu;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
 
                 if (GetCustomPorts != null)
                 {

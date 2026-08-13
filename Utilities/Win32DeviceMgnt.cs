@@ -393,6 +393,21 @@ public class Win32DeviceMgmt
     public static List<DeviceInfo> GetAllCOMPorts()
     {
         var devices = new List<DeviceInfo>();
+
+        // setupapi/advapi32 are Windows-only; macOS/Linux use MacOS/Linux helpers
+        try
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                return devices;
+        }
+        catch
+        {
+            // older Mono without RuntimeInformation: treat non-Win32NT as non-Windows
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT &&
+                Environment.OSVersion.Platform != PlatformID.Win32Windows)
+                return devices;
+        }
+
         try
         {
             // windows 7 virtualcoms

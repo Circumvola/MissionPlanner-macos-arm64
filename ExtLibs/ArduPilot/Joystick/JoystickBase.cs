@@ -1271,6 +1271,10 @@ namespace MissionPlanner.Joystick
 
         public static IList<string> getDevices()
         {
+            if (MacOS.IsMacOS())
+            {
+                return JoystickMacOS.getDevices();
+            }
             if (pid == PlatformID.Unix)
             {
                 return JoystickLinux.getDevices();
@@ -1283,6 +1287,10 @@ namespace MissionPlanner.Joystick
 
         public static JoystickBase getJoyStickByName(string name)
         {
+            if (MacOS.IsMacOS())
+            {
+                return JoystickMacOS.getJoyStickByName(name);
+            }
             if (pid == PlatformID.Unix)
             {
                 return JoystickLinux.getJoyStickByName(name);
@@ -1295,6 +1303,10 @@ namespace MissionPlanner.Joystick
 
         public static JoystickBase Create(Func<MAVLinkInterface> func)
         {
+            if (MacOS.IsMacOS())
+            {
+                return new JoystickMacOS(func);
+            }
             if (pid == PlatformID.Unix)
             {
                 return new JoystickLinux(func);
