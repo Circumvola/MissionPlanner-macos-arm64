@@ -1,0 +1,49 @@
+name: Linux x64 Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - macos-arm64-native
+    paths:
+      - 'docker/linux-x64/**'
+      - 'build-linux-x64.sh'
+      - 'MissionPlanner.csproj'
+      - 'ExtLibs/**'
+      - 'MainV2.cs'
+      - 'Utilities/**'
+      - 'GCSViews/**'
+
+jobs:
+  build:
+    name: Build Linux x86_64 (Mono)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install Mono
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates gnupg dirmngr
+          sudo gpg --homedir /tmp --no-default-keyring --keyring gnupg-ring:/usr/share/keyrings/mono-official-archive-keyring.gpg \
+            --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys 3FA7E0328081BFF6A14DA29AA6A19B38D3D831EF
+          sudo chmod +r /usr/share/keyrings/mono-official-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/mono-official-archive-keyring.gpg] https://download.mono-project.com/repo/ubuntu stable-focal main" | \
+            sudo tee /etc/apt/sources.list.d/mono-official-stable.list
+          sudo apt-get update
+          sudo apt-get install -y mono-complete msbuild \
+            libgdiplus libgtk2.0-0 libxtst6 libx11-6 libfontconfig1 libfreetype6 libgl1 libglu1-mesa
+          mono --version | head -1
+          msbuild -version | tail -1
+
+      - name: Build Mission Planner
+        run: bash docker/linux-x64/build-inside.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MissionPlanner-linux-x64
+          path: dist/MissionPlanner-linux-x64.zip
