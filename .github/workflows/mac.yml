@@ -1,87 +1,30 @@
-name: OSX Build
+name: macOS arm64 Build
 on: [push, workflow_dispatch, pull_request]
 
+permissions:
+  contents: read
+
 jobs:
-  buildIOS:
-    name: Build IOS
-    runs-on: macos-14
+  build:
+    name: Build Mission Planner.app
+    runs-on: macos-15
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
           submodules: true
-          fetch-depth: 10
 
-      - name: Cache multiple paths
-        uses: actions/cache@v4
-        with:
-          path: |
-            **/obj/**
-          key: ${{ runner.os }}-buildIOS
+      - name: Install Mono and Xamarin.Mac
+        run: ./install-macos-deps.sh
 
       - name: Build
-        shell: pwsh
-        run: |
-          brew install --cask xamarin-ios
-          brew install --cask xamarin-android
-          brew install --cask xamarin-mac
-          msbuild -ver
-          dotnet --version
-          dotnet --list-sdks
-          msbuild -v:m -restore  -p:Configuration=Release "ExtLibs\Xamarin\Xamarin.iOS\Xamarin.iOS.csproj"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: ExtLibs/Xamarin/Xamarin.iOS/bin/iPhoneSimulator/Release/
-
-  buildOSX:
-    name: Build OSX
-    runs-on: macos-14
-
-    steps:
-      - uses: actions/checkout@v2
-        with:
-          submodules: true
-          fetch-depth: 10
-
-      - name: Cache multiple paths
-        uses: actions/cache@v4
-        with:
-          path: |
-            **/obj/**
-          key: ${{ runner.os }}-buildOSX
-
-      - name: Build
-        shell: pwsh
-        run: |
-          brew install --cask xamarin-ios
-          brew install --cask xamarin-android
-          brew install --cask xamarin-mac
-          msbuild -ver
-          dotnet --version
-          dotnet --list-sdks
-          msbuild -v:m -restore  -p:Configuration=Release "ExtLibs\Xamarin\Xamarin.MacOS\Xamarin.MacOS.csproj"
+        run: ./build-macos-arm64.sh
 
       - name: Package
-        shell: pwsh
-        continue-on-error: true
-        run: |
-          npm install --global create-dmg
-          cd ExtLibs/Xamarin/Xamarin.MacOS/bin/Release/
-          create-dmg 'Mission Planner.app' --dmg-title='Mission Planner'
-          
+        run: ditto -c -k --keepParent "/Applications/Mission Planner.app" MissionPlanner-macos-arm64.zip
+
       - uses: actions/upload-artifact@v4
         with:
-          name: osx
-          path: |
-            ExtLibs/Xamarin/Xamarin.MacOS/bin/Release/*.dmg
-
-      - uses: "marvinpinto/action-automatic-releases@v1.2.1"
-        if: ${{ github.event_name == 'push' }}
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          automatic_release_tag: "osxlatest"
-          prerelease: true
-          title: "OSX Development Build"
-          files: '**/*.dmg'
+          name: MissionPlanner-macos-arm64
+          path: MissionPlanner-macos-arm64.zip
+          if-no-files-found: error
