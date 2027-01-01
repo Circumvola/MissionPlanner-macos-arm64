@@ -1,4 +1,50 @@
-# MissionPlanner
+# Mission Planner for macOS (Apple Silicon)
+
+A modified version of [ArduPilot Mission Planner](https://github.com/ArduPilot/MissionPlanner) that runs as a native arm64 app on Apple Silicon Macs, without Wine, Rosetta or a virtual machine. This is an unofficial port and is not maintained by the ArduPilot team.
+
+![Mission Planner flight planning screen on macOS](docs/macos-arm64.png)
+
+## What is different from upstream
+
+- **Native arm64 build**: SkiaSharp 2.88.9 with arm64 native assets, and macOS `dylib` loading.
+- **WinForms rendering**: a patched Mono WinForms that draws to raster Skia surfaces (the `ExtLibs/mono` submodule).
+- **Serial ports**: listed from `/dev/cu.*` instead of Windows COM ports.
+- **Joysticks**: read through IOHID.
+- **HUD**: falls back to Skia/GDI drawing when OpenGL is not available.
+- **Linux x86_64**: `build-linux-x64.sh` builds a Mono package in Docker.
+
+The port is based on upstream commit [`a2fcd74`](https://github.com/ArduPilot/MissionPlanner/commit/a2fcd74).
+
+## Status
+
+Experimental. Checked on macOS 26 on an Apple Silicon Mac: the app starts, maps load, and the DATA, PLAN, SETUP, CONFIG and HELP screens open.
+
+Connecting to a vehicle, flashing firmware, joysticks and SIMULATION were not covered by that check. Test with the propellers removed before you rely on it.
+
+## Build on macOS
+
+You need Xcode, [Mono](https://www.mono-project.com/download/stable/) with `msbuild`, Xamarin.Mac (built with 9.3) and the .NET SDK.
+
+```bash
+git clone https://github.com/Circumvola/MissionPlanner-macos-arm64.git
+cd MissionPlanner-macos-arm64
+git submodule update --init
+./build-macos-arm64.sh
+```
+
+The script signs the app locally and installs it to `/Applications/Mission Planner.app`, **replacing any app already there with that name**.
+
+> **Note:** the `ExtLibs/mono` submodule points to a repository that is currently private, so `git submodule update` fails without access to it.
+
+## License
+
+GPL-3.0, the same as upstream: see [COPYING.txt](COPYING.txt).
+
+---
+
+The rest of this file is the upstream README.
+
+# MissionPlanner (upstream)
 
 ![Dot Net](https://github.com/ardupilot/missionplanner/actions/workflows/main.yml/badge.svg) ![Android](https://github.com/ardupilot/missionplanner/actions/workflows/android.yml/badge.svg) ![OSX/IOS](https://github.com/ardupilot/missionplanner/actions/workflows/mac.yml/badge.svg)
 
@@ -59,14 +105,14 @@ To build the code:
 - From the Build menu, select "Build MissionPlanner"
 
 ### On other systems
-Building Mission Planner on other systems isn't support currently.
+Upstream does not support building on other systems. For Apple Silicon Macs, see [Build on macOS](#build-on-macos).
 
 ## Launching Mission Planner on other system
 
 Mission Planner is available for Android via the Play Store. https://play.google.com/store/apps/details?id=com.michaeloborne.MissionPlanner
 Mission Planner can be used with Mono on Linux systems. Be aware that not all functions are available on Linux.
 Native MacOS and iOS support is experimental and not recommended for inexperienced users. https://github.com/ArduPilot/MissionPlanner/releases/tag/osxlatest 
-For MacOS users it is recommended to use Mission Planner for Windows via Boot Camp or Parallels (or equivalent).
+Upstream recommends that macOS users run Mission Planner for Windows via Boot Camp or Parallels (or equivalent). This repository is an alternative for Apple Silicon Macs.
 
 ### On Linux
 
