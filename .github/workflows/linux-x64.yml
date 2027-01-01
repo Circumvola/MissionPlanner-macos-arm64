@@ -2,17 +2,6 @@ name: Linux x64 Build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - macos-arm64-native
-    paths:
-      - 'docker/linux-x64/**'
-      - 'build-linux-x64.sh'
-      - 'MissionPlanner.csproj'
-      - 'ExtLibs/**'
-      - 'MainV2.cs'
-      - 'Utilities/**'
-      - 'GCSViews/**'
 
 jobs:
   build:

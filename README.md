@@ -11,13 +11,14 @@ A modified version of [ArduPilot Mission Planner](https://github.com/ArduPilot/M
 - **Serial ports**: listed from `/dev/cu.*` instead of Windows COM ports.
 - **Joysticks**: read through IOHID.
 - **HUD**: falls back to Skia/GDI drawing when OpenGL is not available.
-- **Linux x86_64**: `build-linux-x64.sh` builds a Mono package in Docker.
 
 The port is based on upstream commit [`a2fcd74`](https://github.com/ArduPilot/MissionPlanner/commit/a2fcd74).
 
 ## Status
 
 Experimental. Checked on macOS 26 on an Apple Silicon Mac: the app starts, maps load, and the DATA, PLAN, SETUP, CONFIG and HELP screens open.
+
+The Linux x86_64 build (`build-linux-x64.sh`) is unfinished and does not compile yet.
 
 Connecting to a vehicle, flashing firmware, joysticks and SIMULATION were not covered by that check. Test with the propellers removed before you rely on it.
 
