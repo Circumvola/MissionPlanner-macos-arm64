@@ -7,7 +7,7 @@ A modified version of [ArduPilot Mission Planner](https://github.com/ArduPilot/M
 ## What is different from upstream
 
 - **Native arm64 build**: SkiaSharp 2.88.9 with arm64 native assets, and macOS `dylib` loading.
-- **WinForms rendering**: a patched Mono WinForms that draws to raster Skia surfaces (the `ExtLibs/mono` submodule).
+- **WinForms rendering**: a patched Mono WinForms that draws to raster Skia surfaces ([`patches/mono-winforms-skia.patch`](patches/mono-winforms-skia.patch), applied to the `ExtLibs/mono` submodule).
 - **Serial ports**: listed from `/dev/cu.*` instead of Windows COM ports.
 - **Joysticks**: read through IOHID.
 - **HUD**: falls back to Skia/GDI drawing when OpenGL is not available.
@@ -23,18 +23,25 @@ Connecting to a vehicle, flashing firmware, joysticks and SIMULATION were not co
 
 ## Build on macOS
 
-You need Xcode, [Mono](https://www.mono-project.com/download/stable/) with `msbuild`, Xamarin.Mac (built with 9.3) and the .NET SDK.
+You need an Apple Silicon Mac.
+
+1. Install [Xcode](https://developer.apple.com/download/all/) (the automated build uses 16.4) and open it once.
+2. Install the [.NET SDK](https://dotnet.microsoft.com/download).
+3. Get the code, install Mono and Xamarin.Mac, and build:
 
 ```bash
 git clone https://github.com/Circumvola/MissionPlanner-macos-arm64.git
 cd MissionPlanner-macos-arm64
 git submodule update --init
+./install-macos-deps.sh
 ./build-macos-arm64.sh
 ```
 
-The script signs the app locally and installs it to `/Applications/Mission Planner.app`, **replacing any app already there with that name**.
+`install-macos-deps.sh` downloads the original Mono and Xamarin.Mac packages (about 500 MB), checks their checksums and installs them. Xamarin is discontinued, so Homebrew no longer has it.
 
-> **Note:** the `ExtLibs/mono` submodule points to a repository that is currently private, so `git submodule update` fails without access to it.
+`build-macos-arm64.sh` applies the Mono patch, builds the app, signs it locally and installs it to `/Applications/Mission Planner.app`, **replacing any app already there with that name**.
+
+Every push is also built on a clean GitHub Mac: see [Actions](https://github.com/Circumvola/MissionPlanner-macos-arm64/actions/workflows/mac.yml). You need to be signed in to GitHub to download the built app there.
 
 ## License
 
