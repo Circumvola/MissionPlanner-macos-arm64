@@ -3,6 +3,8 @@ set -euo pipefail
 export PATH="/Library/Frameworks/Mono.framework/Versions/Current/Commands:/usr/local/share/dotnet:$PATH"
 cd "$(dirname "$0")"
 
+./apply-mono-patch.sh
+
 echo "Building native ARM64 Mission Planner..."
 msbuild -v:m -restore -p:Configuration=Release -p:XamMacArch=ARM64 \
   "ExtLibs/Xamarin/Xamarin.MacOS/Xamarin.MacOS.csproj"

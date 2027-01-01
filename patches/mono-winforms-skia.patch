@@ -1,0 +1,131 @@
+Fix WinForms Skia rendering for macOS Apple Silicon
+
+Applies to ExtLibs/mono (https://github.com/meee1/mono) at f76095b7f375a926c831c71e88fd28522c73ea0e.
+
+diff --git a/mcs/class/System.Windows.Forms/System.Windows.Forms/Hwnd.cs b/mcs/class/System.Windows.Forms/System.Windows.Forms/Hwnd.cs
+index 9a20cc0701a..678c77b87a9 100644
+--- a/mcs/class/System.Windows.Forms/System.Windows.Forms/Hwnd.cs
++++ b/mcs/class/System.Windows.Forms/System.Windows.Forms/Hwnd.cs
+@@ -104,7 +104,7 @@ public class Hwnd : IDisposable {
+         private SKCanvas canvas;
+         private SKSizeI lastSize;
+ 
+-        public SKDrawable hwndbmp
++        public SKImage hwndbmp
+         {
+             get
+             {
+@@ -131,7 +131,7 @@ public SKImage hwndbmpNC
+         // locks for some operations (used in XplatUIX11.cs)
+         internal object configure_lock = new object ();
+ 		public object expose_lock = new object ();
+-        private SKDrawable _hwndbmp;
++        private SKImage _hwndbmp;
+         private SKImage _hwndbmpNc;
+         internal SKPictureRecorder pic;
+         public bool inonpaint;
+diff --git a/mcs/class/System.Windows.Forms/xplatuimine.cs b/mcs/class/System.Windows.Forms/xplatuimine.cs
+index 5e2854fad64..59a25506101 100644
+--- a/mcs/class/System.Windows.Forms/xplatuimine.cs
++++ b/mcs/class/System.Windows.Forms/xplatuimine.cs
+@@ -1557,14 +1557,16 @@ public override PaintEventArgs PaintEventStart(ref Message msg, IntPtr handle, b
+                 clip_region.Intersect(hwnd.UserClip);
+             }
+ 
+-            if(hwnd.pic == null)
+-                hwnd.pic = new SKPictureRecorder();
+-            var newcanvas = hwnd.pic.BeginRecording(SKRect.Empty);
++            // Native ARM / SkiaSharp 2.88+: raster SKSurface is stable; PictureRecorder+Empty cull drew blank.
++            var cw = Math.Max(1, hwnd.width);
++            var ch = Math.Max(1, hwnd.height);
++            var surface = SKSurface.Create(new SKImageInfo(cw, ch, SKImageInfo.PlatformColorType, SKAlphaType.Premul));
++            var newcanvas = surface.Canvas;
++            newcanvas.Clear(SKColors.Transparent);
+             if (paint_hwnd.hwndbmp != null)
+                 if (!hwnd.Invalid.Contains(hwnd.ClientRect) )// && (hwnd.ClientRect.Width != hwnd.Invalid.Width && hwnd.ClientRect.Height != hwnd.Invalid.Height))
+                 {
+-                    var raster = paint_hwnd.hwndbmp.Snapshot();
+-                    newcanvas.DrawPicture(raster, 0, 0);                    
++                    newcanvas.DrawImage(paint_hwnd.hwndbmp, 0, 0);                    
+                 }
+ 
+             newcanvas.ClipRegion(clip_region);
+@@ -1577,11 +1579,11 @@ public override PaintEventArgs PaintEventStart(ref Message msg, IntPtr handle, b
+                 if (frm != null)
+                 {
+                     var borders = Hwnd.GetBorders(frm.GetCreateParams(), null);
+-                    newcanvas.Discard();
+-                    newcanvas.ClipRect(new SKRect(0, 0, hwnd.width - borders.left - borders.right, hwnd.height - borders.bottom - borders.top), (SKClipOperation) 5);
++                    newcanvas.Save();
++                    newcanvas.ClipRect(new SKRect(0, 0, Math.Max(1, hwnd.width - borders.left - borders.right), Math.Max(1, hwnd.height - borders.bottom - borders.top)), SKClipOperation.Intersect);
+                 }
+             }
+-            paint_event = new PaintEventArgs(dc, hwnd.Invalid) { Tag = hwnd.pic };
++            paint_event = new PaintEventArgs(dc, hwnd.Invalid) { Tag = surface };
+             hwnd.expose_pending = false;
+ 
+             hwnd.ClearInvalidArea();
+@@ -1591,18 +1593,22 @@ public override PaintEventArgs PaintEventStart(ref Message msg, IntPtr handle, b
+         else
+         {
+             //dc = Graphics.FromSKImage(paint_hwnd.hwndbmpNC);//Graphics.FromHwnd(paint_hwnd.whole_window);
+-            var pic = new SKPictureRecorder();
+-            var newcanvas = pic.BeginRecording(SKRect.Empty);
++            var ncw = Math.Max(1, hwnd.width);
++            var nch = Math.Max(1, hwnd.height);
++            var surface = SKSurface.Create(new SKImageInfo(ncw, nch, SKImageInfo.PlatformColorType, SKAlphaType.Premul));
++            var newcanvas = surface.Canvas;
++            newcanvas.Clear(SKColors.Transparent);
+             dc = Graphics.FromCanvas(newcanvas);
++            // stash surface for PaintEventEnd via Tag below — pevent created after clip setup
+ 
+             if (!hwnd.nc_invalid.IsEmpty)
+             {
+                 dc.SetClip(hwnd.nc_invalid);
+-                paint_event = new PaintEventArgs(dc, hwnd.nc_invalid) { Tag = pic };
++                paint_event = new PaintEventArgs(dc, hwnd.nc_invalid) { Tag = surface };
+             }
+             else
+             {
+-                paint_event = new PaintEventArgs(dc, new Rectangle(0, 0, hwnd.width, hwnd.height)) { Tag = pic };
++                paint_event = new PaintEventArgs(dc, new Rectangle(0, 0, hwnd.width, hwnd.height)) { Tag = surface };
+             }
+             hwnd.nc_expose_pending = false;
+ 
+@@ -1627,25 +1633,20 @@ public override void PaintEventEnd(ref Message msg, IntPtr handle, bool client,
+ 
+         if (client)
+         {
+-            var pic = ((SKPictureRecorder)pevent.Tag).EndRecordingAsDrawable();
+-            var img = SKImage.FromPicture(pic.Snapshot(), new SKSizeI(hwnd.width, hwnd.height));
+-            var bmp = SKBitmap.FromImage(img);
+-            //pic.Dispose();
+-            //img.Dispose();
+-
+-            hwnd.hwndbmp = pic;
+-            
+-            //hwnd.hwndbmp = pic;
+-
+-            //using (var st = File.OpenWrite(hwnd.Handle.ToString() + DateTime.Now.ToString("s") + ".skp"))
+-            //pic.Serialize(st);
+-
+-            //using (var st = File.OpenWrite(hwnd.Handle.ToString() /*+ DateTime.Now.ToString("s").Replace(":","-")*/ + ".jpg"))
+-                //SKImage.FromPicture(pic.Snapshot(), new SKSizeI(hwnd.width, hwnd.height)).Encode().SaveTo(st);
++            var surface = (SKSurface)pevent.Tag;
++            surface.Canvas.Flush();
++            var img = surface.Snapshot();
++            hwnd.hwndbmp?.Dispose();
++            hwnd.hwndbmp = img;
++            surface.Dispose();
+         }
+         else
+         {
+-            hwnd.hwndbmpNC = SKImage.FromPicture(((SKPictureRecorder) pevent.Tag).EndRecording(),                new SKSizeI(hwnd.width, hwnd.height));
++            var surface = (SKSurface)pevent.Tag;
++            surface.Canvas.Flush();
++            hwnd.hwndbmpNC?.Dispose();
++            hwnd.hwndbmpNC = surface.Snapshot();
++            surface.Dispose();
+         }
+ 
+         //Console.WriteLine("PaintEventEnd " + XplatUI.Window(handle) + " th: " + Thread.CurrentThread.Name + " " + hwnd.hwndbmp);
